@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- WinExe：无控制台窗口（右键菜单秒开路径） -->
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>JustZip.Quick</RootNamespace>
+    <AssemblyName>JustZip.Quick</AssemblyName>
+    <!-- NativeAOT：秒开，且不依赖 WPF/WinForms（AOT 不兼容） -->
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- 应用清单：长路径、DPI、Common Controls v6、Win10/11 -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\JustZip.App\Assets\JustZip.ico</ApplicationIcon>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\JustZip.Core\JustZip.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- tools/fetch-7z.ps1 把官方 7z.dll 下载到 third_party/7zip/<arch>/ -->
+    <None Include="..\..\third_party\7zip\x64\7z.dll" Condition="Exists('..\..\third_party\7zip\x64\7z.dll')" CopyToOutputDirectory="PreserveNewest" Link="7z.dll" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>JustZip.Cli</RootNamespace>
+    <!-- 不能叫 justzip：Windows 文件名不区分大小写，会与 GUI 的 JustZip.exe 冲突 -->
+    <AssemblyName>jz</AssemblyName>
+    <!-- 快速路径：右键解压 / 命令行，NativeAOT 秒开 -->
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\JustZip.Core\JustZip.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- tools/fetch-7z.ps1 把官方 7z.dll 下载到 third_party/7zip/<arch>/ -->
+    <None Include="..\..\third_party\7zip\x64\7z.dll" Condition="Exists('..\..\third_party\7zip\x64\7z.dll')" CopyToOutputDirectory="PreserveNewest" Link="7z.dll" />
+  </ItemGroup>
+</Project>

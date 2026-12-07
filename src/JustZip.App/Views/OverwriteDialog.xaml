@@ -1,0 +1,80 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<Window x:Class="JustZip.App.Views.OverwriteDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="确认替换文件"
+        Width="480"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="HeaderText"
+                   Grid.Row="0"
+                   Text="目标位置已存在同名文件，请选择处理方式："
+                   FontSize="14"
+                   FontWeight="SemiBold"
+                   Margin="0,0,0,10" />
+
+        <Border Grid.Row="1"
+                Padding="12,10"
+                CornerRadius="6"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock x:Name="FilePathText"
+                           TextWrapping="Wrap"
+                           FontSize="13" />
+                <TextBlock x:Name="FileInfoText"
+                           FontSize="12"
+                           Opacity="0.72"
+                           Margin="0,4,0,0" />
+            </StackPanel>
+        </Border>
+
+        <CheckBox x:Name="ApplyAllCheck"
+                  Grid.Row="2"
+                  Content="对后续全部冲突应用相同操作"
+                  Margin="0,0,0,18" />
+
+        <StackPanel Grid.Row="3"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right">
+            <Button x:Name="OverwriteButton"
+                    Content="覆盖"
+                    MinWidth="82"
+                    Height="32"
+                    Margin="0,0,8,0"
+                    Click="OnOverwriteClick" />
+            <Button Content="跳过"
+                    MinWidth="82"
+                    Height="32"
+                    Margin="0,0,8,0"
+                    Click="OnSkipClick" />
+            <Button Content="自动重命名"
+                    IsDefault="True"
+                    MinWidth="96"
+                    Height="32"
+                    Margin="0,0,8,0"
+                    Click="OnRenameClick" />
+            <Button Content="取消"
+                    IsCancel="True"
+                    MinWidth="82"
+                    Height="32"
+                    Click="OnCancelClick" />
+        </StackPanel>
+    </Grid>
+</Window>

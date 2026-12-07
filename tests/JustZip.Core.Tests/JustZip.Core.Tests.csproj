@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
+    <PackageReference Include="xunit" Version="2.*" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\JustZip.Core\JustZip.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\third_party\7zip\x64\7z.dll" Condition="Exists('..\..\third_party\7zip\x64\7z.dll')" CopyToOutputDirectory="PreserveNewest" Link="7z.dll" />
+  </ItemGroup>
+</Project>

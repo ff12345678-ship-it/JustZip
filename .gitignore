@@ -1,0 +1,21 @@
+bin/
+obj/
+.vs/
+*.user
+samples/
+third_party/7zip/*/7z.dll
+TestResults/
+publish/
+*.log
+
+# 内部文档（含本机路径、协作分工），不公开
+AGENTS.md
+docs/HANDOFF.md
+docs/PHASE2.md
+docs/PHASE3.md
+
+# 图标废稿：仓库只保留选定的 A-V1 和生成脚本
+design/icons/*
+!design/icons/Generate-Icons.ps1
+!design/icons/A-V1.svg
+!design/icons/A-V1.ico

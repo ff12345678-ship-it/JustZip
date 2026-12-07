@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>JustZip</AssemblyName>
+    <RootNamespace>JustZip.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\JustZip.ico</ApplicationIcon>
+    <!-- WPF .NET 9+ 内置 Fluent 主题 ThemeMode 处于实验性阶段 -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\JustZip.Core\JustZip.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\JustZip.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- tools/fetch-7z.ps1 把官方 7z.dll 下载到 third_party/7zip/<arch>/ -->
+    <None Include="..\..\third_party\7zip\x64\7z.dll"
+          Condition="Exists('..\..\third_party\7zip\x64\7z.dll')"
+          CopyToOutputDirectory="PreserveNewest"
+          Link="7z.dll" />
+  </ItemGroup>
+</Project>

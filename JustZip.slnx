@@ -1,0 +1,15 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="ARM64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/JustZip.Core/JustZip.Core.csproj" />
+    <Project Path="src/JustZip.Cli/JustZip.Cli.csproj" />
+    <Project Path="src/JustZip.Quick/JustZip.Quick.csproj" />
+    <Project Path="src/JustZip.App/JustZip.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/JustZip.Core.Tests/JustZip.Core.Tests.csproj" />
+  </Folder>
+</Solution>
