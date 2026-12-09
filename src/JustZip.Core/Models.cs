@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// 跨模块共享的数据模型（接口约定）。修改前须经主控同意，各模块不得私自改动字段。
+// 跨模块共享的数据模型（接口约定）。修改字段会影响各模块，改动前请先确认调用方。
 namespace JustZip.Core;
 
 public enum ArchiveKind { Unknown, Zip, Rar4, Rar5, SevenZip, Gzip, Bzip2, Xz, Zstd, Tar, Iso, Other }
