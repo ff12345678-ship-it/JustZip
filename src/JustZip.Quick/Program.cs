@@ -13,7 +13,7 @@ namespace JustZip.Quick;
 /// JustZip.Quick —— 右键菜单“智能解压 / 解压到此处 / 解压到同名文件夹”与
 /// “压缩为 ZIP / 压缩为 7z”的快速路径。
 /// <para>
-/// 架构：STA 主线程负责创建并刷新系统进度对话框（IProgressDialog）并泵消息；
+/// 架构：STA 主线程负责创建并刷新自绘进度窗（ProgressWindowHost）并泵消息；
 /// 解压在后台线程执行（每个压缩包一个 ArchiveSession，用完即弃）；
 /// 压缩同样在后台线程执行（一次调用 Core 的 ArchiveCreator.Create）。
 /// 遇到需要交互的情况（需要密码、无法识别）不弹自己的输入框，
@@ -71,7 +71,7 @@ internal static class Program
     /// <summary>解压流程（smart / here / folder）：行为与既有版本完全一致。</summary>
     private static int RunExtraction(QuickCommand command)
     {
-        using var dialog = new ProgressDialogHost();
+        using var dialog = new ProgressWindowHost();
         bool hasDialog = dialog.TryCreate();
         if (hasDialog)
         {
@@ -116,7 +116,7 @@ internal static class Program
 
         IReadOnlyList<string> handoff = job.Handoff;
         if (handoff.Count > 0)
-            HandOff(handoff, command.Mode);
+            HandOff(handoff, command.Mode, job.BookTriedWithoutHit);
 
         if (job.FatalError is { } fatal)
             Ui.ShowError("JustZip 快速解压出错：\n" + fatal.Message);
@@ -148,7 +148,7 @@ internal static class Program
 
         string targetName = Path.GetFileName(outputPath);
 
-        using var dialog = new ProgressDialogHost();
+        using var dialog = new ProgressWindowHost();
         bool hasDialog = dialog.TryCreate();
         if (hasDialog)
         {
@@ -214,7 +214,7 @@ internal static class Program
     }
 
     /// <summary>主线程消息循环（压缩）：等待后台线程完成，同时泵消息、刷新进度、轮询取消。</summary>
-    private static void PumpCompressionMessages(ManualResetEventSlim done, ProgressDialogHost dialog,
+    private static void PumpCompressionMessages(ManualResetEventSlim done, ProgressWindowHost dialog,
         CompressionProgressState state, CancellationTokenSource cts)
     {
         nint[] handles = { done.WaitHandle.SafeWaitHandle.DangerousGetHandle() };
@@ -269,7 +269,7 @@ internal static class Program
     }
 
     /// <summary>刷新压缩进度：第 1 行目标文件名，第 2 行当前文件，第 3 行速度与条目进度。</summary>
-    private static void RefreshCompressionProgress(ProgressDialogHost dialog, CompressionProgressState state,
+    private static void RefreshCompressionProgress(ProgressWindowHost dialog, CompressionProgressState state,
         (CompressionSnapshot Snapshot, double Speed)? extra)
     {
         if (!dialog.Available)
@@ -295,7 +295,7 @@ internal static class Program
     }
 
     /// <summary>主线程消息循环：等待后台线程完成，同时泵消息、刷新进度、轮询取消。</summary>
-    private static void PumpMessages(ManualResetEventSlim done, ProgressDialogHost dialog,
+    private static void PumpMessages(ManualResetEventSlim done, ProgressWindowHost dialog,
         ProgressState state, CancellationTokenSource cts)
     {
         nint[] handles = { done.WaitHandle.SafeWaitHandle.DangerousGetHandle() };
@@ -350,7 +350,7 @@ internal static class Program
         }
     }
 
-    private static void RefreshProgress(ProgressDialogHost dialog, ProgressState state,
+    private static void RefreshProgress(ProgressWindowHost dialog, ProgressState state,
         (ProgressSnapshot Snapshot, double Speed)? extra)
     {
         if (!dialog.Available)
@@ -362,10 +362,26 @@ internal static class Program
         string name = string.IsNullOrEmpty(snap.ArchiveName) ? "压缩包" : snap.ArchiveName;
         dialog.SetLine(0, $"正在解压 {name}");
         dialog.SetLine(1, snap.CurrentItem);
-        dialog.SetLine(2, $"速度 {Ui.FormatSize(speed)}/s · 第 {snap.FileNumber}/{snap.FileCount} 个");
+        string stats = $"速度 {Ui.FormatSize(speed)}/s · 第 {snap.FileNumber}/{snap.FileCount} 个";
+        // 只有一个压缩包时才估剩余时间（多个包时按单个文件估算会误导）
+        if (snap.FileCount == 1 && speed > 1d && snap.CurrentTotal > snap.CurrentCompleted)
+        {
+            double remaining = (snap.CurrentTotal - snap.CurrentCompleted) / speed;
+            if (remaining < 359999d)
+                stats += $" · 剩余 {FormatDuration(remaining)}";
+        }
+        dialog.SetLine(2, stats);
         dialog.SetProgress64(snap.OverallCompleted, snap.OverallTotal);
     }
 
+    /// <summary>把秒数格式化成 m:ss / h:mm:ss。</summary>
+    private static string FormatDuration(double seconds)
+    {
+        var t = TimeSpan.FromSeconds(Math.Max(0d, Math.Ceiling(seconds)));
+        return t.TotalHours >= 1d
+            ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}"
+            : $"{t.Minutes}:{t.Seconds:00}";
+    }
     /// <summary>排空线程消息队列（进度对话框的按钮/动画都靠它）。</summary>
     private static void DrainMessages()
     {
@@ -377,7 +393,7 @@ internal static class Program
     }
 
     /// <summary>把需要交互的文件交接给同目录的 JustZip.exe（直接沿用原快速解压模式，不重复弹“解压到…”配置框）。</summary>
-    private static void HandOff(IReadOnlyList<string> paths, QuickMode mode)
+    private static void HandOff(IReadOnlyList<string> paths, QuickMode mode, bool skipPasswordBook)
     {
         string listFile;
         try
@@ -409,7 +425,7 @@ internal static class Program
 
         try
         {
-            Process.Start(new ProcessStartInfo(exe, $"--quick-handoff {modeArg} --list \"{listFile}\"")
+            Process.Start(new ProcessStartInfo(exe, $"--quick-handoff {modeArg}{(skipPasswordBook ? " --skip-book" : string.Empty)} --list \"{listFile}\"")
             {
                 UseShellExecute = false,
             });

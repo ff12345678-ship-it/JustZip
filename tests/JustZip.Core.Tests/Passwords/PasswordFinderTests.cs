@@ -123,4 +123,93 @@ public sealed class PasswordFinderTests : IDisposable
         Assert.Throws<OperationCanceledException>(() =>
             PasswordFinder.Find(path, ["Secret"], ct: cts.Token));
     }
+
+    [Fact]
+    public void FindAndOpen_HeaderEncrypted_ParallelFoundAndCanExtract()
+    {
+        string path = CreateArchive("open_header.7z", CompressFormat.SevenZip, "RightPass", encryptHeaders: true);
+        var reports = new List<(int Tried, int Total)>();
+        var progress = new SyncProgress<(int Tried, int Total)>(reports.Add);
+
+        using var result = PasswordFinder.FindAndOpen(
+            path,
+            ["w1", "w2", "w3", "w4", "w5", "RightPass", "w6", "w7"],
+            headerEncrypted: true,
+            progress: progress);
+
+        Assert.Equal(PasswordFindStatus.Found, result.Status);
+        Assert.Equal("RightPass", result.Password);
+        Assert.NotNull(result.Session);
+        Assert.True(reports.Count >= 1);
+        Assert.All(reports, r => Assert.Equal(8, r.Total));
+
+        string outDir = Path.Combine(_tempRoot, "out_header");
+        var extractResult = result.Session!.Extract(new ExtractOptions { DestinationParent = outDir });
+        Assert.Equal(0, extractResult.Errors);
+        Assert.True(File.Exists(Path.Combine(outDir, "hello.txt")));
+    }
+
+    [Fact]
+    public void FindAndOpen_HeaderEncrypted_NotFoundReturnsNullSession()
+    {
+        string path = CreateArchive("open_header_nf.7z", CompressFormat.SevenZip, "RightPass", encryptHeaders: true);
+        var reports = new List<(int Tried, int Total)>();
+        var progress = new SyncProgress<(int Tried, int Total)>(reports.Add);
+
+        using var result = PasswordFinder.FindAndOpen(
+            path,
+            ["w1", "w2", "w3"],
+            headerEncrypted: true,
+            progress: progress);
+
+        Assert.Equal(PasswordFindStatus.NotFound, result.Status);
+        Assert.Null(result.Password);
+        Assert.Null(result.Session);
+        Assert.Equal(3, reports.Count);
+    }
+
+    [Fact]
+    public void FindAndOpen_ContentEncrypted_FoundAndCanExtract()
+    {
+        string path = CreateArchive("open_content.zip", CompressFormat.Zip, "ZipPass!");
+        var reports = new List<(int Tried, int Total)>();
+        var progress = new SyncProgress<(int Tried, int Total)>(reports.Add);
+
+        using var result = PasswordFinder.FindAndOpen(
+            path,
+            ["wrong1", "wrong2", "ZipPass!", "wrong3"],
+            headerEncrypted: false,
+            progress: progress);
+
+        Assert.Equal(PasswordFindStatus.Found, result.Status);
+        Assert.Equal("ZipPass!", result.Password);
+        Assert.NotNull(result.Session);
+        Assert.Equal(3, reports.Count);
+        Assert.Equal((3, 4), reports[^1]);
+
+        string outDir = Path.Combine(_tempRoot, "out_content");
+        var extractResult = result.Session!.Extract(new ExtractOptions { DestinationParent = outDir });
+        Assert.Equal(0, extractResult.Errors);
+        Assert.True(File.Exists(Path.Combine(outDir, "hello.txt")));
+    }
+
+    [Fact]
+    public void FindAndOpen_Cancelled_ThrowsOperationCanceledException()
+    {
+        string path = CreateArchive("open_cancel.7z", CompressFormat.SevenZip, "Secret", encryptHeaders: true);
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() =>
+            PasswordFinder.FindAndOpen(path, ["Secret"], headerEncrypted: true, ct: cts.Token));
+    }
+
+    private sealed class SyncProgress<T>(Action<T> handler) : IProgress<T>
+    {
+        private readonly object _gate = new();
+        public void Report(T value)
+        {
+            lock (_gate) handler(value);
+        }
+    }
 }

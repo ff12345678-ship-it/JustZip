@@ -45,7 +45,8 @@ public sealed class ArchiveOperationService
         int? codePage,
         Window? owner,
         CancellationToken ct,
-        uint? entryIndex = null)
+        uint? entryIndex = null,
+        bool skipPasswordBook = false)
     {
         var findOptions = new OpenOptions
         {
@@ -57,7 +58,7 @@ public sealed class ArchiveOperationService
             archivePath,
             findOptions,
             owner,
-            SystemIntegrationService.GetAutoTryPasswords(),
+            !skipPasswordBook && SystemIntegrationService.GetAutoTryPasswords(),
             ct,
             entryIndex);
     }
@@ -139,7 +140,8 @@ public sealed class ArchiveOperationService
         bool testOnly = false,
         string? customTitle = null,
         Window? owner = null,
-        Action<string>? onPasswordResolved = null)
+        Action<string>? onPasswordResolved = null,
+        bool skipPasswordBook = false)
     {
         if (archivePaths.Count == 0)
             return null;
@@ -184,7 +186,7 @@ public sealed class ArchiveOperationService
 
                         int? itemCodePage = i == 0 ? codePage : null;
                         uint? singleEntryIndex = i == 0 && indices is { Count: 1 } ? indices[0] : null;
-                        var pwdContext = CreatePasswordContext(archivePath, itemCodePage, progressWindow, vm.CancellationToken, singleEntryIndex);
+                        var pwdContext = CreatePasswordContext(archivePath, itemCodePage, progressWindow, vm.CancellationToken, singleEntryIndex, skipPasswordBook);
                         var openOptions = new OpenOptions
                         {
                             Password = i == 0 ? knownPassword : null,
@@ -255,7 +257,7 @@ public sealed class ArchiveOperationService
                 JustZipException az => az.Message,
                 _ => $"操作失败：{failure.Message}"
             };
-            MessageBox.Show(GetMessageOwner(owner), msg, "JustZip", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowMessage(owner, msg, "JustZip", MessageBoxButton.OK, MessageBoxImage.Error);
             return null;
         }
 
@@ -264,9 +266,7 @@ public sealed class ArchiveOperationService
             string summary = lastResult.Errors == 0
                 ? $"测试完成，压缩包完好无损（共校验 {lastResult.FilesWritten} 个文件）。"
                 : $"测试完成，发现 {lastResult.Errors} 处错误：\n{string.Join("\n", lastResult.Messages.Take(5))}";
-            MessageBox.Show(
-                GetMessageOwner(owner),
-                summary,
+            ShowMessage(owner, summary,
                 "测试结果",
                 MessageBoxButton.OK,
                 lastResult.Errors == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
@@ -602,7 +602,7 @@ public sealed class ArchiveOperationService
 
         if (failure is not null)
         {
-            MessageBox.Show(GetMessageOwner(owner), $"扫描失败：{failure.Message}", "JustZip", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowMessage(owner, $"扫描失败：{failure.Message}", "JustZip", MessageBoxButton.OK, MessageBoxImage.Error);
             return null;
         }
 
@@ -666,7 +666,7 @@ public sealed class ArchiveOperationService
         if (failure is not null)
         {
             string msg = failure is JustZipException az ? az.Message : $"压缩失败：{failure.Message}";
-            MessageBox.Show(GetMessageOwner(owner), msg, "JustZip", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowMessage(owner, msg, "JustZip", MessageBoxButton.OK, MessageBoxImage.Error);
             return null;
         }
 
@@ -679,9 +679,7 @@ public sealed class ArchiveOperationService
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    GetMessageOwner(owner),
-                    $"压缩包已成功创建，但保存密码到密码本失败：{ex.Message}",
+                ShowMessage(owner, $"压缩包已成功创建，但保存密码到密码本失败：{ex.Message}",
                     "JustZip",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -731,6 +729,19 @@ public sealed class ArchiveOperationService
 
     private static Window? GetMessageOwner(Window? owner)
         => owner is not null && owner.IsVisible ? owner : null;
+
+    /// <summary>
+    /// 弹消息框。没有可用的所有者窗口（如右键快速解压交接进来、此时还没有主窗口）时不带所有者——
+    /// 直接把 null 传给 MessageBox.Show(Window, ...) 会抛 ArgumentNullException 导致崩溃。
+    /// </summary>
+    private static MessageBoxResult ShowMessage(
+        Window? owner, string text, string caption, MessageBoxButton button, MessageBoxImage icon)
+    {
+        Window? visibleOwner = GetMessageOwner(owner);
+        return visibleOwner is null
+            ? MessageBox.Show(text, caption, button, icon)
+            : MessageBox.Show(visibleOwner, text, caption, button, icon);
+    }
 
     /// <summary>零开销直通 IProgress，不在每次回调时捕获 SynchronizationContext。</summary>
     private sealed class DirectProgress<T>(Action<T> handler) : IProgress<T>

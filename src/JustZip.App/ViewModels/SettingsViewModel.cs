@@ -350,7 +350,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (ver is not null)
             return $"版本 {ver.Major}.{ver.Minor}.{Math.Max(ver.Build, 0)}";
 
-        return "版本 0.1.0";
+        return "版本 0.1.1";
     }
 
     public void Save()

@@ -12,7 +12,7 @@
 **关于系统安全提示**：安装包和程序目前没有代码签名，运行时 Windows 可能显示“Windows 已保护你的电脑”。点“更多信息”，再点“仍要运行”。可以用同名的 `.sha256.txt` 核对下载的文件：
 
 ```powershell
-Get-FileHash ".\JustZip-0.1.0-setup-x64.exe" -Algorithm SHA256   # 换成你下载的文件名
+Get-FileHash ".\JustZip-0.1.1-setup-x64.exe" -Algorithm SHA256   # 换成你下载的文件名
 ```
 
 Windows 11 上，JustZip 的右键菜单位于“显示更多选项”（或按住 Shift 右键）里。
@@ -28,7 +28,7 @@ Windows 11 上，JustZip 的右键菜单位于“显示更多选项”（或按�
 - **右键菜单自定义**：在设置中逐项选择显示哪些菜单项。
 - **路径安全防护**：内置安全路径解析，自动拦截 Zip Slip（`../` 路径穿越）、非法绝对路径、Windows 保留设备名及危险符号链接逃逸，并支持超长路径（`longPathAware`）与 >4GB 大文件流式处理。
 - **右键秒开 + 现代主窗口双路径**：
-  - `JustZip.Quick.exe`（NativeAOT 编译，约 20ms 冷启动，调用系统原生 `IProgressDialog`）：负责右键“智能解压 / 解压到同名文件夹 / 解压到此处”以及“压缩为 .zip / .7z”；目标已有同名文件时自动改名；遇到加密包或无法识别的格式时交接给主窗口处理。
+  - `JustZip.Quick.exe`（NativeAOT 编译，约 20ms 冷启动，自带轻量进度窗，跟随系统深浅色）：负责右键“智能解压 / 解压到同名文件夹 / 解压到此处”以及“压缩为 .zip / .7z”；目标已有同名文件时自动改名；遇到加密包或无法识别的格式时交接给主窗口处理。
   - `JustZip.exe`（.NET 10 WPF + 内置 Fluent 主题，自动跟随系统深/浅色模式）：提供目录树浏览、选中项局部解压、双击临时预览、拖出文件、新建/添加到压缩包对话框、密码/覆盖询问与深度扫描。
   - `JustZip.ShellExt.dll`（原生 C++17 + WRL `IExplorerCommand`）：提供经典右键菜单，覆盖文件与文件夹；代码中也实现了 Windows 11 一级菜单接口，但需要代码签名才能启用，当前发布版未启用。
   - `jz.exe`（NativeAOT 命令行）：提供脚本与终端友好的 `formats` / `probe` / `list` / `extract` / `create` 命令。

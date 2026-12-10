@@ -42,7 +42,7 @@ public partial class App : Application
                 break;
 
             case AppCommandMode.QuickHandoff:
-                HandleQuickHandoffMode(request.Files, request.HandoffMode ?? JustZip.Core.SmartExtractMode.Smart);
+                HandleQuickHandoffMode(request.Files, request.HandoffMode ?? JustZip.Core.SmartExtractMode.Smart, request.SkipPasswordBook);
                 break;
 
             case AppCommandMode.CompressDialog:
@@ -117,7 +117,7 @@ public partial class App : Application
         Shutdown();
     }
 
-    private void HandleQuickHandoffMode(IReadOnlyList<string> files, JustZip.Core.SmartExtractMode mode)
+    private void HandleQuickHandoffMode(IReadOnlyList<string> files, JustZip.Core.SmartExtractMode mode, bool skipPasswordBook)
     {
         if (files.Count == 0)
         {
@@ -135,7 +135,8 @@ public partial class App : Application
                 group.Key,
                 mode,
                 JustZip.Core.OverwriteMode.Rename,
-                openFolderAfter: false);
+                openFolderAfter: false,
+                skipPasswordBook: skipPasswordBook);
         }
 
         Shutdown();

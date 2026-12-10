@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 using JustZip.Core;
+using JustZip.Core.Engine;
 using JustZip.Core.Passwords;
 using Microsoft.Win32;
 
@@ -68,6 +69,63 @@ internal static class PasswordAutoTry
         catch (Exception)
         {
             // 密码本只是辅助（文件损坏、接口不可用等）：任何异常都退回“交接给主程序”。
+            password = null;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 用密码本里的候选密码查找并直接打开压缩包会话。
+    /// </summary>
+    public static bool TryFindAndOpen(
+        string archivePath,
+        IEnumerable<string> candidates,
+        bool headerEncrypted,
+        IProgress<(int Tried, int Total)>? progress,
+        CancellationToken ct,
+        out string? password,
+        out ArchiveSession? session)
+    {
+        password = null;
+        session = null;
+        try
+        {
+            if (!IsEnabled)
+                return false;
+
+            string[] list = candidates
+                .Where(p => !string.IsNullOrEmpty(p))
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            if (list.Length == 0)
+                return false;
+
+            PasswordOpenResult found = PasswordFinder.FindAndOpen(
+                archivePath,
+                list,
+                new OpenOptions(),
+                headerEncrypted: headerEncrypted,
+                progress: progress,
+                ct: ct);
+
+            if (found.Status != PasswordFindStatus.Found || string.IsNullOrEmpty(found.Password) || found.Session is null)
+            {
+                found.Dispose();
+                return false;
+            }
+
+            password = found.Password;
+            session = found.Session;
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            session?.Dispose();
+            session = null;
             password = null;
             return false;
         }

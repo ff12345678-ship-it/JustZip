@@ -7,7 +7,7 @@
 ; 本文件必须保存为带 BOM 的 UTF-8，否则中文会乱码。
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.1.1"
 #endif
 
 #define SourceDir "..\..\publish\portable-x64"

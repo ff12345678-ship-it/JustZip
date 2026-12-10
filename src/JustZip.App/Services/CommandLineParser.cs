@@ -23,12 +23,19 @@ public static class CommandLineParser
             return new CommandLineRequest(AppCommandMode.Empty, Array.Empty<string>());
 
         string? themeOverride = null;
+        bool skipPasswordBook = false;
         var filtered = new List<string>(args.Length);
         for (int i = 0; i < args.Length; i++)
         {
             if (string.Equals(args[i], "--theme", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
             {
                 themeOverride = args[++i];
+                continue;
+            }
+            // Quick 已经用密码本试过且没命中：主程序不必再把同一批密码重试一遍（大包每次要几秒）
+            if (string.Equals(args[i], "--skip-book", StringComparison.OrdinalIgnoreCase))
+            {
+                skipPasswordBook = true;
                 continue;
             }
             filtered.Add(args[i]);
@@ -58,7 +65,7 @@ public static class CommandLineParser
                 startIdx = 2;
             }
             var files = ParseFileArgs(filtered, startIdx);
-            return new CommandLineRequest(AppCommandMode.QuickHandoff, files, themeOverride, mode);
+            return new CommandLineRequest(AppCommandMode.QuickHandoff, files, themeOverride, mode, skipPasswordBook);
         }
 
         if (string.Equals(filtered[0], "--compress-dialog", StringComparison.OrdinalIgnoreCase))

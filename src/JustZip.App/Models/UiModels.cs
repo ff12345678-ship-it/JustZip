@@ -29,4 +29,5 @@ public sealed record CommandLineRequest(
     AppCommandMode Mode,
     IReadOnlyList<string> Files,
     string? ThemeOverride = null,
-    JustZip.Core.SmartExtractMode? HandoffMode = null);
+    JustZip.Core.SmartExtractMode? HandoffMode = null,
+    bool SkipPasswordBook = false);

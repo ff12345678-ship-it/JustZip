@@ -18,7 +18,14 @@ public partial class PasswordDialog : Window
     {
         InitializeComponent();
         PromptText.Text = $"压缩包“{archiveFileName}”已加密，请输入解压密码：";
-        Loaded += (_, _) => PwdBox.Focus();
+        Loaded += (_, _) =>
+        {
+            // 从右键快速解压交接过来时本进程没有前台权限，临时置顶一下确保密码框不会被盖住
+            Topmost = true;
+            Activate();
+            Topmost = false;
+            PwdBox.Focus();
+        };
     }
 
     private void OnShowPasswordChanged(object sender, RoutedEventArgs e)

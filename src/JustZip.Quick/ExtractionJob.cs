@@ -32,6 +32,9 @@ internal sealed class ExtractionJob
     /// <summary>密码本是否已尝试加载过。</summary>
     private bool _bookLoaded;
 
+    /// <summary>是否已用密码本试过密码却没有命中（交接给主程序时据此让它别再重试一遍）。</summary>
+    private bool _bookTriedWithoutHit;
+
     public ExtractionJob(QuickCommand command, ProgressState state, CancellationToken ct)
     {
         _command = command;
@@ -50,6 +53,9 @@ internal sealed class ExtractionJob
     {
         get { lock (_gate) return _errors.ToArray(); }
     }
+
+    /// <summary>密码本已经试过但没命中：交接时告诉主程序跳过密码本。</summary>
+    public bool BookTriedWithoutHit => _bookTriedWithoutHit;
 
     /// <summary>成功处理的压缩包数量。</summary>
     public int SucceededCount
@@ -97,7 +103,7 @@ internal sealed class ExtractionJob
                 bool ok;
                 try
                 {
-                    ok = TryReopenWithPassword(path, out withPassword);
+                    ok = TryFindAndOpenFromBook(path, headerEncrypted: true, out withPassword);
                 }
                 catch (OperationCanceledException)
                 {
@@ -135,7 +141,7 @@ internal sealed class ExtractionJob
                     bool ok;
                     try
                     {
-                        ok = TryReopenWithPassword(path, out withPassword);
+                        ok = TryFindAndOpenFromBook(path, headerEncrypted: false, out withPassword);
                     }
                     catch (OperationCanceledException)
                     {
@@ -183,39 +189,11 @@ internal sealed class ExtractionJob
     }
 
     /// <summary>
-    /// 用密码本里的密码重新打开压缩包。
+    /// 在密码本里找一个能打开该压缩包的密码并直接返回已打开的会话；命中则记录一次使用（保存失败忽略）。
     /// </summary>
-    /// <returns>成功返回 true 并输出新的会话；没命中或任何异常返回 false（调用方交接给主程序）。</returns>
-    private bool TryReopenWithPassword(string path, out ArchiveSession? session)
+    private bool TryFindAndOpenFromBook(string path, bool headerEncrypted, out ArchiveSession? session)
     {
         session = null;
-        if (!TryPasswordFromBook(path, out string? password) || password is null)
-            return false;
-
-        try
-        {
-            session = ArchiveSession.Open(path, new OpenOptions { Password = password }, _ct);
-            return true;
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception)
-        {
-            // 密码对不上（或包有其它问题）：退回交接给主程序。
-            session?.Dispose();
-            session = null;
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// 在密码本里找一个能打开该压缩包的密码；命中则记录一次使用（保存失败忽略）。
-    /// </summary>
-    private bool TryPasswordFromBook(string path, out string? password)
-    {
-        password = null;
         try
         {
             if (!_bookLoaded)
@@ -230,17 +208,30 @@ internal sealed class ExtractionJob
 
             _state.Update(0, 0, "正在尝试密码本中的密码…");
 
-            if (!PasswordAutoTry.TryFindPassword(path, book.Entries.Select(e => e.Password), _ct, out password)
-                || password is null)
+            var progress = new Progress<(int Tried, int Total)>(p =>
+                _state.Update(0, 0, $"正在尝试密码 {p.Tried}/{p.Total}…"));
+
+            if (!PasswordAutoTry.TryFindAndOpen(
+                    path,
+                    book.Entries.Select(e => e.Password),
+                    headerEncrypted,
+                    progress,
+                    _ct,
+                    out string? password,
+                    out session)
+                || password is null
+                || session is null)
             {
-                password = null;
+                session?.Dispose();
+                session = null;
+                _bookTriedWithoutHit = true;
                 return false;
             }
 
             // 记录使用时间：失败不影响本次解压。
             try
             {
-                string used = password!; // out 参数不能直接进 lambda
+                string used = password;
                 PasswordBook.Update(b => b.MarkUsed(used));
             }
             catch (Exception)
@@ -252,12 +243,15 @@ internal sealed class ExtractionJob
         }
         catch (OperationCanceledException)
         {
+            session?.Dispose();
+            session = null;
             throw;
         }
         catch (Exception)
         {
             // 密码本不可用（文件损坏、接口未实现等）：退回交接给主程序。
-            password = null;
+            session?.Dispose();
+            session = null;
             return false;
         }
     }

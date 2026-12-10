@@ -23,7 +23,7 @@ internal static partial class NativeMethods
     internal const uint PM_REMOVE = 0x00000001;
 
     // MsgWaitForMultipleObjects 的 dwWakeMask
-    internal const uint QS_ALLINPUT = 0x00FF0000;
+    internal const uint QS_ALLINPUT = 0x04FF;
 
     // MsgWaitForMultipleObjects 返回值
     internal const uint WAIT_OBJECT_0 = 0x00000000;
